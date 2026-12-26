@@ -469,17 +469,29 @@ static void runStopped(const char *name, std::function<void()> func)
 	});
 }
 
+// Returns true, or false and the error message
+static int pushResult(lua_State *L, bool success, const std::string& error)
+{
+	lua_pushboolean(L, success);
+	if (success)
+		return 1;
+	lua_pushstring(L, error.c_str());
+	return 2;
+}
+
 static int startAudioCapture(lua_State *L)
 {
 	const char *path = luaL_checkstring(L, 1);
 	std::string error;
-	if (StartAudioCapture(path, error)) {
-		lua_pushboolean(L, 1);
-		return 1;
-	}
-	lua_pushboolean(L, 0);
-	lua_pushstring(L, error.c_str());
-	return 2;
+	bool success = StartAudioCapture(path, error);
+	return pushResult(L, success, error);
+}
+
+static int stopAudioCapture(lua_State *L)
+{
+	std::string error;
+	bool success = StopAudioCapture(error);
+	return pushResult(L, success, error);
 }
 
 static void luaRegister(lua_State *L)
@@ -529,7 +541,7 @@ static void luaRegister(lua_State *L)
 					});
 				}))
 				.addFunction("startAudioCapture", startAudioCapture)
-				.addFunction("stopAudioCapture", StopAudioCapture)
+				.addFunction("stopAudioCapture", stopAudioCapture)
 			.endNamespace()
 
 	  		.beginNamespace("config")
